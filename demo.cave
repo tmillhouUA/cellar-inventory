@@ -1,0 +1,365 @@
+{
+  "_readme": [
+    "This is a .cave file: a wine cellar inventory for the Cave app. It is plain JSON (UTF-8).",
+    "The app ignores and rewrites this _readme field on save. Do not change 'format' or 'version'.",
+    "",
+    "TO ADD A WINE: append one object to the 'wines' array with the fields below. Use null for unknown values; do not omit fields.",
+    "",
+    "WINE FIELDS",
+    "  id              Unique string, e.g. 'w010'. Never reuse an existing id.",
+    "  winery          Producer name with proper accents, e.g. 'Château Giscours'.",
+    "  wineryUrl       Official producer website, or null. Verify it loads; never guess.",
+    "  cuvee           Named wine/bottling if not the estate's main wine, else null.",
+    "  vintage         Year as a number, e.g. 2019 (null for non-vintage).",
+    "  color           'red', 'white', 'rosé', 'sparkling', 'sweet' or 'fortified'.",
+    "  summary         One sentence: classification or style, appellation and region. E.g. 'A fifth growth (5ème Cru Classé) from Pauillac, Bordeaux.'",
+    "  country         ISO 3166-1 alpha-2 code in capitals, e.g. 'FR', 'CL', 'US'. Flags exist for: FR IT ES PT DE AT CH GB GR HU RO BG MD GE SI HR LB IL US CA MX AR CL UY BR AU NZ ZA.",
+    "  region          Wine region, e.g. 'Bordeaux', 'Burgundy'.",
+    "  regionUrl       English Wikipedia article for the region, or null.",
+    "  appellation     e.g. 'Margaux', 'Échezeaux Grand Cru'.",
+    "  appellationUrl  English Wikipedia article for the appellation, or null.",
+    "  varieties       Array of { name, pct, url }, largest share first. pct is a number (null if unknown); url is the grape's English Wikipedia article.",
+    "  bottleSize      Millilitres as a number; 750 is standard.",
+    "  count           Bottles currently in the cellar (number, at least 1).",
+    "  dateCellared    Date added to the cellar, 'YYYY-MM-DD'.",
+    "  drinkFrom       First year of the drinking window (number). Where critics disagree, use the earliest start.",
+    "  drinkTo         Last year of the drinking window (number). Where critics disagree, use the latest end.",
+    "  tags            Short lowercase descriptors useful for food pairing, drawn from the tasting notes, e.g. 'black cherry', 'firm tannins', 'full body'. About 4-7.",
+    "  tastingNotes    Array of critic or store notes; 2-3 reputable sources with ratings is ideal. Fields below.",
+    "  notes           The owner's own free-text notes (e.g. 'slightly raised cork', 'gift from Sam'), or null. Leave as is unless asked to change it.",
+    "  drunk           null for a bottle in the cellar. See DRUNK BOTTLES.",
+    "",
+    "TASTING NOTE FIELDS",
+    "  critic          Person's name, or null (e.g. a store note).",
+    "  publication     e.g. 'Wine Advocate', 'Vinous', 'JancisRobinson.com'.",
+    "  date            Month of the review, 'YYYY-MM', or null.",
+    "  score           STRING, as published: '93', '94-96' (barrel-sample range), '16+'. null if unrated.",
+    "  scale           100 or 20 (Jancis Robinson uses 20).",
+    "  drinkFrom       This critic's window start year, or null.",
+    "  drinkTo         This critic's window end year, or null.",
+    "  summary         One or two sentences paraphrasing the note (fruit, structure, body). Paraphrase; do not copy long passages.",
+    "  url             Page where the score was actually read.",
+    "  via             If url is a merchant page quoting the critic (e.g. 'Farr Vintners'), name it here; else null.",
+    "",
+    "DRUNK BOTTLES",
+    "  Each bottle drunk is its own entry (a copy of the wine with a new id and count 1), so notes from different years stay separate.",
+    "  Its 'drunk' field is { \"date\": \"YYYY-MM-DD\", \"rating\": number 0-100 or null, \"notes\": string or null }.",
+    "  It also has 'sourceId': the id of the cellar entry it came from. The cellar entry's count goes down by 1 and it is removed at 0.",
+    "  New cellar entries should NOT have a sourceId field.",
+    "",
+    "RULES",
+    "  Never invent scores, notes, windows or URLs. If something cannot be verified, use null and tell the user."
+  ],
+  "format": "cave",
+  "version": 1,
+  "wines": [
+    {
+      "id": "w001",
+      "winery": "Château Musar",
+      "wineryUrl": "https://www.chateaumusar.com",
+      "cuvee": null,
+      "vintage": 2017,
+      "color": "red",
+      "summary": "Lebanon's best-known estate wine, a long-lived blend from the Bekaa Valley.",
+      "country": "LB",
+      "region": "Lebanon",
+      "regionUrl": "https://en.wikipedia.org/wiki/Lebanese_wine",
+      "appellation": "Bekaa Valley",
+      "appellationUrl": "https://en.wikipedia.org/wiki/Beqaa_Valley",
+      "varieties": [
+        {
+          "name": "Cabernet Sauvignon",
+          "pct": null,
+          "url": "https://en.wikipedia.org/wiki/Cabernet_Sauvignon"
+        },
+        {
+          "name": "Cinsault",
+          "pct": null,
+          "url": "https://en.wikipedia.org/wiki/Cinsaut"
+        },
+        {
+          "name": "Carignan",
+          "pct": null,
+          "url": "https://en.wikipedia.org/wiki/Carignan"
+        }
+      ],
+      "bottleSize": 750,
+      "count": 2,
+      "dateCellared": "2024-03-10",
+      "drinkFrom": 2020,
+      "drinkTo": 2035,
+      "tags": [
+        "red cherry",
+        "plum",
+        "black tea",
+        "licorice",
+        "spice",
+        "medium body"
+      ],
+      "tastingNotes": [
+        {
+          "critic": "Pedro Ballesteros Torres MW",
+          "publication": "Decanter",
+          "date": "2020-06",
+          "score": "91",
+          "scale": 100,
+          "drinkFrom": 2020,
+          "drinkTo": 2027,
+          "summary": "Perfumed and savoury, with red fruit, spice and fine, supple tannins.",
+          "url": "https://www.decanter.com/wine-reviews/lebanon/bekaa-valley/chateau-musar-hochar-pere-et-fils-bekaa-valley-2017-40529",
+          "via": null
+        },
+        {
+          "critic": "Marguerite Thomas",
+          "publication": "Wine Review Online",
+          "date": "2021-03",
+          "score": "90",
+          "scale": 100,
+          "drinkFrom": null,
+          "drinkTo": null,
+          "summary": "Plummy red fruit with earthy, spicy notes; lively and food-friendly.",
+          "url": "https://winereviewonline.com/?p=290327",
+          "via": null
+        },
+        {
+          "critic": null,
+          "publication": "The Wine Society",
+          "date": null,
+          "score": null,
+          "scale": 100,
+          "drinkFrom": 2020,
+          "drinkTo": 2035,
+          "summary": "Red cherry, plum and black tea; drinking now but will keep for years.",
+          "url": "https://www.thewinesociety.com/product/chateau-musar-2017",
+          "via": null
+        }
+      ],
+      "notes": "Demo entry: bought as a pair from a local shop; one bottle has a slightly raised cork, so drink it first.",
+      "drunk": null
+    },
+    {
+      "id": "w002",
+      "winery": "Clos Rougeard",
+      "wineryUrl": null,
+      "cuvee": "Le Bourg",
+      "vintage": 2018,
+      "color": "red",
+      "summary": "A cult Cabernet Franc from old vines in Saumur-Champigny, Loire.",
+      "country": "FR",
+      "region": "Loire",
+      "regionUrl": "https://en.wikipedia.org/wiki/Loire_Valley_(wine)",
+      "appellation": "Saumur-Champigny",
+      "appellationUrl": "https://en.wikipedia.org/wiki/Saumur-Champigny",
+      "varieties": [
+        {
+          "name": "Cabernet Franc",
+          "pct": 100,
+          "url": "https://en.wikipedia.org/wiki/Cabernet_Franc"
+        }
+      ],
+      "bottleSize": 750,
+      "count": 1,
+      "dateCellared": "2025-06-01",
+      "drinkFrom": 2028,
+      "drinkTo": 2045,
+      "tags": [
+        "black cherry",
+        "graphite",
+        "violet",
+        "firm tannins",
+        "full body"
+      ],
+      "tastingNotes": [
+        {
+          "critic": null,
+          "publication": "Decanter",
+          "date": null,
+          "score": "97",
+          "scale": 100,
+          "drinkFrom": null,
+          "drinkTo": null,
+          "summary": "Concentrated and structured, with dark fruit, minerality and great length.",
+          "url": "https://www.decanter.com/wine-reviews/france/loire/clos-rougeard-le-bourg-saumur-champigny-loire-2018-28466",
+          "via": null
+        },
+        {
+          "critic": null,
+          "publication": "La Revue du Vin de France",
+          "date": null,
+          "score": "94",
+          "scale": 100,
+          "drinkFrom": null,
+          "drinkTo": null,
+          "summary": "Deep and powerful, with firm tannins that need time.",
+          "url": "https://whwc.com/clos-rougeard-saumur-champigny-le-bourg-2018",
+          "via": "WHWC"
+        },
+        {
+          "critic": null,
+          "publication": "VertdeVin",
+          "date": "2025-11",
+          "score": "18.25",
+          "scale": 20,
+          "drinkFrom": null,
+          "drinkTo": null,
+          "summary": "Dense black fruit and graphite over a long, fresh, tannic frame.",
+          "url": "https://vertdevin.com/?p=288574",
+          "via": null
+        }
+      ],
+      "notes": null,
+      "drunk": null
+    },
+    {
+      "id": "w003",
+      "winery": "Bartolo Mascarello",
+      "wineryUrl": null,
+      "cuvee": null,
+      "vintage": 2019,
+      "color": "red",
+      "summary": "A traditional blended Barolo from one of the appellation's most revered small producers, Piedmont.",
+      "country": "IT",
+      "region": "Piedmont",
+      "regionUrl": "https://en.wikipedia.org/wiki/Piedmont_wine",
+      "appellation": "Barolo",
+      "appellationUrl": "https://en.wikipedia.org/wiki/Barolo_DOCG",
+      "varieties": [
+        {
+          "name": "Nebbiolo",
+          "pct": 100,
+          "url": "https://en.wikipedia.org/wiki/Nebbiolo"
+        }
+      ],
+      "bottleSize": 750,
+      "count": 3,
+      "dateCellared": "2026-12-01",
+      "drinkFrom": 2029,
+      "drinkTo": 2055,
+      "tags": [
+        "rose",
+        "tar",
+        "red cherry",
+        "dried herbs",
+        "firm tannins",
+        "high acidity"
+      ],
+      "tastingNotes": [
+        {
+          "critic": "Aldo Fiordelli",
+          "publication": "Decanter",
+          "date": "2023-01",
+          "score": "98",
+          "scale": 100,
+          "drinkFrom": null,
+          "drinkTo": null,
+          "summary": "Classic and finely etched: rose, red fruit and tar over firm, refined tannins.",
+          "url": "https://www.decanter.com/wine-reviews/italy/piedmont/bartolo-mascarello-barolo-piedmont-italy-2019-68294/",
+          "via": null
+        },
+        {
+          "critic": "Walter Speller",
+          "publication": "JancisRobinson.com",
+          "date": null,
+          "score": null,
+          "scale": 20,
+          "drinkFrom": null,
+          "drinkTo": null,
+          "summary": "Score behind the paywall; included to show an unrated note.",
+          "url": "https://www.jancisrobinson.com/tastings/259802",
+          "via": null
+        }
+      ],
+      "notes": null,
+      "drunk": null
+    },
+    {
+      "id": "w004",
+      "winery": "Château Musar",
+      "wineryUrl": "https://www.chateaumusar.com",
+      "cuvee": null,
+      "vintage": 2017,
+      "color": "red",
+      "summary": "Lebanon's best-known estate wine, a long-lived blend from the Bekaa Valley.",
+      "country": "LB",
+      "region": "Lebanon",
+      "regionUrl": "https://en.wikipedia.org/wiki/Lebanese_wine",
+      "appellation": "Bekaa Valley",
+      "appellationUrl": "https://en.wikipedia.org/wiki/Beqaa_Valley",
+      "varieties": [
+        {
+          "name": "Cabernet Sauvignon",
+          "pct": null,
+          "url": "https://en.wikipedia.org/wiki/Cabernet_Sauvignon"
+        },
+        {
+          "name": "Cinsault",
+          "pct": null,
+          "url": "https://en.wikipedia.org/wiki/Cinsaut"
+        },
+        {
+          "name": "Carignan",
+          "pct": null,
+          "url": "https://en.wikipedia.org/wiki/Carignan"
+        }
+      ],
+      "bottleSize": 750,
+      "count": 1,
+      "dateCellared": "2024-03-10",
+      "drinkFrom": 2020,
+      "drinkTo": 2035,
+      "tags": [
+        "red cherry",
+        "plum",
+        "black tea",
+        "licorice",
+        "spice",
+        "medium body"
+      ],
+      "tastingNotes": [
+        {
+          "critic": "Pedro Ballesteros Torres MW",
+          "publication": "Decanter",
+          "date": "2020-06",
+          "score": "91",
+          "scale": 100,
+          "drinkFrom": 2020,
+          "drinkTo": 2027,
+          "summary": "Perfumed and savoury, with red fruit, spice and fine, supple tannins.",
+          "url": "https://www.decanter.com/wine-reviews/lebanon/bekaa-valley/chateau-musar-hochar-pere-et-fils-bekaa-valley-2017-40529",
+          "via": null
+        },
+        {
+          "critic": "Marguerite Thomas",
+          "publication": "Wine Review Online",
+          "date": "2021-03",
+          "score": "90",
+          "scale": 100,
+          "drinkFrom": null,
+          "drinkTo": null,
+          "summary": "Plummy red fruit with earthy, spicy notes; lively and food-friendly.",
+          "url": "https://winereviewonline.com/?p=290327",
+          "via": null
+        },
+        {
+          "critic": null,
+          "publication": "The Wine Society",
+          "date": null,
+          "score": null,
+          "scale": 100,
+          "drinkFrom": 2020,
+          "drinkTo": 2035,
+          "summary": "Red cherry, plum and black tea; drinking now but will keep for years.",
+          "url": "https://www.thewinesociety.com/product/chateau-musar-2017",
+          "via": null
+        }
+      ],
+      "notes": "Demo entry: bought as a pair from a local shop; one bottle has a slightly raised cork, so drink it first.",
+      "drunk": {
+        "date": "2026-11-15",
+        "rating": 92,
+        "notes": "Demo entry: opened with roast lamb. Savoury and spicy, softer than expected; better after an hour in the decanter."
+      },
+      "sourceId": "w001"
+    }
+  ]
+}

@@ -1,0 +1,504 @@
+/* ===== Font =====
+   Selawik: Microsoft's open-source stand-in for Segoe UI, bundled in fonts/
+   so the app looks the same on every machine and works offline.
+   Licence: SIL Open Font License 1.1 (fonts/Selawik-LICENSE.txt).
+   Only the weights the app uses are included: 400, 600, 700. There is no
+   italic, so italic text is slanted by the browser. */
+@font-face {
+  font-family: 'Selawik';
+  src: url('fonts/selawk.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Selawik';
+  src: url('fonts/selawksb.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Selawik';
+  src: url('fonts/selawkb.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+}
+
+/* ===== Base ===== */
+:root {
+  --wine: #5a1a2a;       /* toolbar, accents */
+  --muted: #777;
+  --line: #e2dcd6;
+}
+body {
+  /* system-ui is the fallback if a font file fails to load or lacks a character */
+  font-family: 'Selawik', system-ui, sans-serif;
+  margin: 0;
+  color: #222;
+  background: #faf8f6;
+  /* Page layout: toolbar and filter bar stay fixed at the top; only <main>
+     scrolls (see "Main scroll area" below). The window itself never scrolls. */
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#toolbar, #filter-bar { flex: none; }
+a { color: var(--wine); }
+
+/* ===== Toolbar ===== */
+#toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--wine);
+  color: #fff;
+}
+#toolbar h1 {
+  font-size: 1.2rem;
+  margin: 0 1rem 0 0;
+}
+#file-status {
+  margin-left: auto;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+/* ===== Main scroll area =====
+   <main> fills the space under the filter bar and holds its own scrollbar.
+   overflow-y: scroll (not auto) keeps the scrollbar present even when the
+   list is short, so expanding a wine never changes the column widths; with
+   nothing to scroll it just shows an empty track. */
+main {
+  padding: 1rem;
+  flex: 1;
+  min-height: 0;               /* lets a flex child shrink below its content height */
+  overflow-y: scroll;
+}
+
+/* Custom scrollbar (Chrome, Edge, Safari) */
+main::-webkit-scrollbar { width: 24px; }
+main::-webkit-scrollbar-track {
+  background: #f1e9e4;
+  border-left: 1px solid var(--line);
+}
+main::-webkit-scrollbar-thumb {
+  background: #c9b3b8;
+  border-radius: 12px;
+  border: 6px solid #f1e9e4;   /* inset the thumb from the track edges */
+}
+main::-webkit-scrollbar-thumb:hover  { background: #9c6f7a; }
+main::-webkit-scrollbar-thumb:active { background: var(--wine); }
+
+/* Inactive: nothing to scroll, so the browser draws no thumb. app.js adds
+   .no-scroll and the track itself is drawn as a thumb filling the bar. */
+main.no-scroll::-webkit-scrollbar-track {
+  background: #c9b3b8;
+  border: 6px solid #f1e9e4;
+  border-radius: 12px;
+}
+
+/* Firefox has no ::-webkit-scrollbar; it gets colours only. This is wrapped
+   in @supports because Chrome ignores the rules above if scrollbar-color
+   is set on the same element. */
+@supports not selector(::-webkit-scrollbar) {
+  main { scrollbar-color: #c9b3b8 #f1e9e4; }
+}
+
+/* ===== Row grid =====
+   Shared by the header row and every collapsed wine row, so columns line up.
+   Columns: chevron | winery | vintage | variety | appellation | country |
+            cellared | drinking window | bottle count
+   Fixed (rem) columns hold short values; fr columns share what's left.
+   Vintage and variety were narrowed 10% and the space split evenly across
+   country, cellared and drink (+1rem each); vintage then widened 10%
+   (3.6 → 3.96rem) so its sort arrow fits; balanced for a ~1920px window. */
+.row-main {
+  display: grid;
+  grid-template-columns: 1rem 2fr 3.96rem 1.44fr 1.6fr 9rem 7.5rem 7.5rem 2.5rem;
+  gap: 0.75rem;
+  align-items: center;
+}
+#list-header {
+  padding: 0 0.75rem 0.4rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  border-bottom: 2px solid var(--line);
+}
+/* The hidden attribute loses to "display: grid" above unless restated. */
+#list-header[hidden] { display: none; }
+.c-count { text-align: right; }
+
+/* ===== Wine rows (<details>/<summary>) ===== */
+.wine {
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.wine summary {
+  list-style: none;            /* hide the default triangle (Firefox)… */
+  cursor: pointer;
+  padding: 0.6rem 0.75rem;
+}
+.wine summary::-webkit-details-marker { display: none; }   /* …and Chrome/Safari */
+.wine summary:hover { background: #f6f1ec; }
+
+.chevron {
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.wine[open] .chevron { transform: rotate(90deg); }
+
+.c-winery { font-weight: 600; }
+.cuvee { font-weight: 400; }
+.c-country { display: flex; align-items: center; gap: 0.4rem; }
+.flag {
+  width: 1.33em;               /* flag-icons SVGs are 4:3 */
+  height: 1em;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);   /* edge for white-striped flags */
+}
+
+/* Drinking-window status colours */
+.c-window { font-variant-numeric: tabular-nums; }
+.c-window.wait  { color: var(--muted); }
+.c-window.ready { color: #2e7d32; font-weight: 600; }
+.c-window.past  { color: #b26a00; }
+
+/* Summary line under the main stats (indented to line up with Winery) */
+.row-summary {
+  margin: 0.2rem 0 0 1.75rem;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: #555;
+}
+
+/* ===== Expanded body ===== */
+.wine-body {
+  padding: 0.25rem 0.75rem 1rem 2.5rem;
+  font-size: 0.92rem;
+}
+.label {
+  display: inline-block;
+  min-width: 3.5rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.muted { color: var(--muted); font-weight: 400; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0; }
+.tag {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: #f1e6e8;
+  color: var(--wine);
+  font-size: 0.82rem;
+}
+
+.notes { list-style: none; padding: 0; margin: 0.75rem 0; }
+.note {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-top: 1px dashed var(--line);
+}
+.score {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--wine);
+  text-align: right;
+  white-space: nowrap;
+}
+.score small { font-weight: 400; color: var(--muted); font-size: 0.75rem; }
+.score.none { color: var(--muted); }
+.note-text { margin-top: 0.15rem; }
+.src { font-size: 0.82rem; white-space: nowrap; }
+
+/* ===== Row actions (inside the expanded body) ===== */
+.wine-actions { margin-top: 0.75rem; }
+#empty-message { color: var(--muted); font-style: italic; }
+
+/* ===== Dialogs (edit + drunk) ===== */
+dialog {
+  width: min(52rem, 95vw);
+  max-height: 90vh;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+dialog::backdrop { background: rgba(40, 10, 20, 0.45); }
+dialog form {
+  max-height: 90vh;
+  overflow-y: auto;            /* the form scrolls; the dialog frame stays put */
+  padding: 1rem 1.25rem 0;
+  box-sizing: border-box;
+}
+dialog form h2 { margin: 0 0 0.75rem; font-size: 1.15rem; color: var(--wine); }
+dialog form fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+dialog form legend {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  padding: 0 0.3rem;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+dialog form label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8rem;
+  color: #555;
+  gap: 0.15rem;
+}
+dialog form label.wide { grid-column: 1 / -1; }
+dialog form input, dialog form select, dialog form textarea {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  min-width: 0;                /* lets inputs shrink inside grid cells */
+}
+dialog form input:invalid { border-color: #c62828; }
+
+/* Repeating rows */
+.variety-row {
+  display: grid;
+  grid-template-columns: 2fr 4.5rem 3fr 2rem;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+.note-row {
+  border-top: 1px dashed var(--line);
+  padding: 0.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.note-row:first-child { border-top: none; }
+.note-row .note-row-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.4rem;
+}
+.note-row textarea { resize: vertical; }
+/* Wine's own Notes box: full width of its fieldset */
+textarea[name="notes"] { display: block; width: 100%; box-sizing: border-box; resize: vertical; }
+.remove-row {
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  justify-self: end;
+}
+.remove-row:hover { color: #c62828; }
+
+/* Bottom button bar sticks to the bottom of the scrolling form */
+.dialog-buttons {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+.dialog-buttons .spacer { flex: 1; }
+/* (button styles: see "Buttons" at the end of this file) */
+
+/* ===== Sort & filter bar ===== */
+#filter-bar {
+  background: #f1e9e4;
+  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 1rem;
+  font-size: 0.88rem;
+}
+#filter-bar[hidden] { display: none; }
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+#filter-bar label { display: inline-flex; align-items: center; gap: 0.3rem; color: #555; }
+#filter-bar input, #filter-bar select { font: inherit; padding: 0.15rem 0.3rem; }
+#f-search { width: 16rem; }
+#f-count { margin-left: auto; color: var(--muted); }
+
+#filter-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+#filter-panel[hidden] { display: none; }
+.panel-section h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.panel-section h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.panel-grid { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-end; }
+.range-grid {
+  display: grid;
+  grid-template-columns: auto 7.5rem auto 7.5rem;
+  gap: 0.3rem 0.4rem;
+  align-items: center;
+}
+.range-label { text-align: right; color: #555; }
+.range-sep { color: var(--muted); }
+#f-tag-chips { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; margin-left: 0.4rem; }
+
+/* Tags are clickable filters */
+.tag { cursor: pointer; }
+.tag:hover { background: #e6d3d7; }
+.tag.active { background: var(--wine); color: #fff; }
+
+.avg-score { margin: 0.5rem 0 0; }
+#drunk-dialog { width: min(34rem, 95vw); }
+#drunk-subtitle { margin: -0.4rem 0 0.75rem; font-size: 0.88rem; }
+
+/* ===== Drunk bottles ===== */
+.wine.is-drunk { background: #f7f4f2; }
+.wine.is-drunk .c-winery { color: #555; }
+.drunk-pill {
+  display: inline-block;
+  font-style: normal;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.05rem 0.5rem;
+  margin-right: 0.3rem;
+  border-radius: 999px;
+  background: #3b3b3b;
+  color: #fff;
+}
+.my-tasting {
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--wine);
+  background: #fbf7f5;
+}
+.my-tasting .note-head { display: flex; align-items: baseline; gap: 0.75rem; }
+.my-tasting .score { margin-left: auto; }
+.my-notes { white-space: pre-wrap; margin: 0.4rem 0 0; }   /* keep the user's line breaks */
+.wine-notes { white-space: pre-wrap; }                      /* same, for the wine's own Notes */
+.wine-actions { display: flex; gap: 0.5rem; }
+
+/* ===== Welcome panel ===== */
+#welcome {
+  max-width: 34rem;
+  margin: 4rem auto;
+  padding: 2rem 2.25rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 4px 18px rgba(90, 26, 42, 0.08);
+  text-align: center;
+}
+#welcome[hidden] { display: none; }
+#welcome h2 { margin: 0 0 0.5rem; color: var(--wine); }
+#welcome p { color: #555; margin: 0 0 1.5rem; }
+.welcome-buttons { display: flex; flex-direction: column; gap: 0.6rem; align-items: center; }
+.welcome-buttons button { min-width: 16rem; padding: 0.55rem 1rem; font-size: 0.95rem; }
+
+/* ===== Sortable column headers ===== */
+#list-header [data-sort] { cursor: pointer; user-select: none; }
+#list-header [data-sort]:hover { color: var(--wine); }
+#list-header .sorted { color: var(--wine); font-weight: 700; }
+
+/* ===== Tag chip editor (edit dialog) ===== */
+.tag-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+}
+#tag-edit-chips { display: contents; }   /* chips flow inline with the input */
+.tag-editor .tag { cursor: default; display: inline-flex; align-items: center; gap: 0.2rem; }
+dialog form .tag-editor input { border: none; flex: 1; min-width: 10rem; outline: none; }
+button.chip-x {
+  border: none;
+  background: none;
+  padding: 0 0.1rem;
+  font-size: 0.7rem;
+  color: var(--wine);
+  cursor: pointer;
+}
+
+/* ===== Buttons =====
+   One base style for every button, then variants. Defined last so it
+   wins over the browser defaults and the older one-off rules above. */
+button {
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.2;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid #d3c4bc;
+  border-radius: 6px;
+  background: linear-gradient(#fff, #f7f2ef);
+  color: #3a2a2e;
+  cursor: pointer;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s, transform 0.05s;
+}
+button:hover:not(:disabled)  { border-color: #b59c92; background: #fbf5f2; box-shadow: 0 1px 3px rgba(90, 26, 42, 0.12); }
+button:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+button:focus-visible         { outline: 2px solid var(--wine); outline-offset: 2px; }
+button:disabled              { opacity: 0.45; cursor: default; }
+
+/* Main action (Save changes, Reopen…) */
+button.primary {
+  background: linear-gradient(#6d2236, var(--wine));
+  border-color: #4a1422;
+  color: #fff;
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) { background: linear-gradient(#7d2a40, #66203a); border-color: #4a1422; }
+
+/* Destructive (Delete wine) */
+button.danger { color: #b3261e; border-color: #e6b8b4; background: #fff; }
+button.danger:hover:not(:disabled) { background: #fdeceb; border-color: #d98d87; }
+
+/* Toolbar buttons sit on the wine-red bar: translucent "glass" style */
+#toolbar button {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.30);
+  color: #fff;
+  box-shadow: none;
+}
+#toolbar button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); border-color: rgba(255, 255, 255, 0.55); }
+#toolbar #btn-add { background: #fff; color: var(--wine); font-weight: 600; border-color: #fff; }
+#toolbar #btn-add:hover:not(:disabled) { background: #f6e9ec; }
+
+/* Small buttons inside wine rows and the filter bar */
+.wine-actions button, #filter-bar button { font-size: 0.82rem; padding: 0.25rem 0.7rem; }
+
+/* Icon-only buttons (✕) stay bare: the base style would box them in */
+button.remove-row, button.remove-row:hover:not(:disabled),
+button.chip-x, button.chip-x:hover:not(:disabled) {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+button.remove-row:hover:not(:disabled) { color: #c62828; }

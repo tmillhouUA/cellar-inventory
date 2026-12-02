@@ -1,0 +1,4 @@
+# Personal cellar files: keep out of the shared repo.
+# (demo.cave is meant to be shared, so it is not listed here.)
+cellar.cave
+cellarTest.cave

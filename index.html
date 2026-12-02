@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cave — Cellar Inventory</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Toolbar: file operations and current file status -->
+  <header id="toolbar">
+    <h1>Cave</h1>
+    <button id="btn-new">New</button>
+    <button id="btn-open">Open…</button>
+    <button id="btn-save" disabled>Save</button>
+    <button id="btn-save-as" disabled>Save As…</button>
+    <button id="btn-add" disabled>+ Add Wine</button>
+    <span id="file-status">No file open</span>
+  </header>
+
+  <!-- Fallback file input for browsers without the File System Access API (Firefox, Safari) -->
+  <input type="file" id="file-input" accept=".cave" hidden>
+
+  <!-- ================================================================
+       Sort & filter bar. Filter state lives in app.js (state.view) and is
+       not saved to the file. Category selects and numeric range inputs
+       are built in app.js from the field definitions there.
+       ================================================================ -->
+  <section id="filter-bar" hidden>
+    <div class="filter-row">
+      <input id="f-search" type="search" placeholder="Search everything…">
+      <label>Sort
+        <select id="f-sort"></select>
+      </label>
+      <button type="button" id="f-sort-dir" title="Toggle sort direction">↑ Asc</button>
+      <label>Show
+        <select id="f-status">
+          <option value="cellar">In cellar</option>
+          <option value="drunk">Drunk</option>
+          <option value="all">All</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="f-ready"> Ready to drink</label>
+      <button type="button" id="f-toggle-panel">More filters ▾</button>
+      <button type="button" id="f-reset">Reset</button>
+      <span id="f-count"></span>
+    </div>
+    <div id="filter-panel" hidden>
+      <div class="panel-section">
+        <h3>Categories</h3>
+        <div id="f-cats" class="panel-grid"></div>
+      </div>
+      <div class="panel-section">
+        <h3>Ranges <small>(leave blank for no limit)</small></h3>
+        <div id="f-ranges" class="range-grid"></div>
+      </div>
+      <div class="panel-section">
+        <h3>Tags <small>(wines must have all selected tags; you can also click a tag on any wine)</small></h3>
+        <select id="f-tag-add"></select>
+        <span id="f-tag-chips"></span>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <!-- Welcome panel, shown when no cellar is open -->
+    <section id="welcome" hidden>
+      <h2>Welcome to Cave</h2>
+      <p>A wine cellar inventory kept in a single <code>.cave</code> file on your computer. Nothing is uploaded anywhere.</p>
+      <div class="welcome-buttons">
+        <button type="button" id="w-reopen" class="primary" hidden>Reopen <span id="w-reopen-name"></span></button>
+        <button type="button" id="w-open">Open a .cave file…</button>
+        <button type="button" id="w-new">Start a new cellar</button>
+      </div>
+    </section>
+
+    <!-- Column headers; the grid columns must match .row-main in style.css.
+         data-sort = sort key used when the header is clicked
+         ("drink" cycles through drink-from and drink-to). -->
+    <div id="list-header" class="row-main" hidden>
+      <span></span>
+      <span data-sort="winery">Winery</span>
+      <span data-sort="vintage">Vintage</span>
+      <span data-sort="variety">Variety</span>
+      <span data-sort="appellation">Appellation</span>
+      <span data-sort="country">Country</span>
+      <span data-sort="dateCellared">Cellared</span>
+      <span data-sort="drink">Drink</span>
+      <span data-sort="count" class="c-count">Btl</span>
+    </div>
+    <!-- One <details> element per wine; built in app.js -->
+    <div id="wine-list"></div>
+    <p id="empty-message" hidden></p>
+  </main>
+
+  <!-- ================================================================
+       Add / edit dialog.
+       Scalar fields use name="<wine field>" and are read by name in app.js.
+       data-num marks fields stored as numbers. Grapes and tasting notes are
+       repeating rows built in app.js (inputs use data-field, not name).
+       ================================================================ -->
+  <dialog id="edit-dialog">
+    <form id="edit-form">
+      <h2 id="edit-title">Edit wine</h2>
+
+      <fieldset>
+        <legend>Wine</legend>
+        <div class="form-grid">
+          <label>Winery *       <input name="winery" required></label>
+          <label>Cuvée          <input name="cuvee" placeholder="if not the main wine"></label>
+          <label>Vintage        <input name="vintage" type="number" data-num min="1800" max="2100"></label>
+          <label>Color
+            <select name="color">
+              <option value="red">red</option>
+              <option value="white">white</option>
+              <option value="rosé">rosé</option>
+              <option value="sparkling">sparkling</option>
+              <option value="sweet">sweet</option>
+              <option value="fortified">fortified</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Origin</legend>
+        <div class="form-grid">
+          <label>Country        <select name="country" id="country-select"></select></label>
+          <label>Region         <input name="region"></label>
+          <label>Appellation    <input name="appellation"></label>
+          <label class="wide">Summary line <input name="summary" placeholder="e.g. A fifth growth (5ème Cru Classé) from Pauillac, Bordeaux."></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cellar</legend>
+        <div class="form-grid">
+          <label>Bottles *      <input name="count" type="number" data-num min="1" step="1" required></label>
+          <label>Bottle size (mL) <input name="bottleSize" type="number" data-num min="1"></label>
+          <label>Date cellared  <input name="dateCellared" type="date"></label>
+          <label>Drink from     <input name="drinkFrom" type="number" data-num min="1800" max="2200"></label>
+          <label>Drink to       <input name="drinkTo" type="number" data-num min="1800" max="2200"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Links</legend>
+        <div class="form-grid">
+          <label class="wide">Winery website           <input name="wineryUrl" type="url"></label>
+          <label class="wide">Region (Wikipedia)       <input name="regionUrl" type="url"></label>
+          <label class="wide">Appellation (Wikipedia)  <input name="appellationUrl" type="url"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Grapes</legend>
+        <!-- Grape names suggest from #grape-options; picking a known grape
+             fills in its Wikipedia link. -->
+        <datalist id="grape-options"></datalist>
+        <div id="variety-rows"></div>
+        <button type="button" id="btn-add-variety">+ Add grape</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Tags</legend>
+        <!-- Chip editor: type a tag and press Enter or comma; suggestions
+             come from tags already used in the cellar (#tag-options). -->
+        <div class="tag-editor">
+          <span id="tag-edit-chips"></span>
+          <input id="tag-input" list="tag-options" placeholder="Add a tag and press Enter">
+        </div>
+        <datalist id="tag-options"></datalist>
+      </fieldset>
+
+      <fieldset>
+        <legend>Tasting notes</legend>
+        <div id="note-rows"></div>
+        <button type="button" id="btn-add-note">+ Add note</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Notes</legend>
+        <!-- The owner's own free-text notes; read like any other name= field. -->
+        <textarea name="notes" rows="3" placeholder="Anything else worth remembering, e.g. damaged cork, where it was bought, a gift from…"></textarea>
+      </fieldset>
+
+      <div class="dialog-buttons">
+        <button type="button" id="btn-delete" class="danger">Delete wine</button>
+        <span class="spacer"></span>
+        <button type="button" id="btn-cancel">Cancel</button>
+        <button type="submit" class="primary">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ================================================================
+       Drunk dialog: used both to mark a bottle drunk and to edit the
+       date / rating / notes of a bottle already drunk.
+       ================================================================ -->
+  <dialog id="drunk-dialog">
+    <form id="drunk-form">
+      <h2 id="drunk-title">Mark drunk</h2>
+      <p id="drunk-subtitle" class="muted"></p>
+      <div class="form-grid">
+        <label>Date drunk * <input name="date" type="date" required></label>
+        <label>My rating (0–100) <input name="rating" type="number" min="0" max="100" step="1"></label>
+        <label class="wide">My notes <textarea name="notes" rows="7" placeholder="How was it? What did you eat with it?"></textarea></label>
+      </div>
+      <div class="dialog-buttons">
+        <span class="spacer"></span>
+        <button type="button" id="drunk-cancel">Cancel</button>
+        <button type="submit" class="primary" id="drunk-submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
