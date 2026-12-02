@@ -112,10 +112,12 @@ main.no-scroll::-webkit-scrollbar-track {
    Fixed (rem) columns hold short values; fr columns share what's left.
    Vintage and variety were narrowed 10% and the space split evenly across
    country, cellared and drink (+1rem each); vintage then widened 10%
-   (3.6 → 3.96rem) so its sort arrow fits; balanced for a ~1920px window. */
+   (3.6 → 3.96rem) so its sort arrow fits; appellation cut 20%
+   (1.6 → 1.28fr) and the 0.32fr given to winery (2 → 2.32fr) for long
+   names; balanced for a ~1920px window. */
 .row-main {
   display: grid;
-  grid-template-columns: 1rem 2fr 3.96rem 1.44fr 1.6fr 9rem 7.5rem 7.5rem 2.5rem;
+  grid-template-columns: 1rem 2.32fr 3.96rem 1.44fr 1.28fr 9rem 7.5rem 7.5rem 2.5rem;
   gap: 0.75rem;
   align-items: center;
 }
@@ -127,6 +129,17 @@ main.no-scroll::-webkit-scrollbar-track {
   color: var(--muted);
   border-bottom: 2px solid var(--line);
 }
+/* Prices. Everything price-related carries .price-only and is hidden unless
+   <body> has .show-prices (toggled by the "Show prices" box in app.js).
+   A display:none grid item takes no cell, so with prices off the grid
+   has nine columns as before; with prices on it gets a tenth. */
+.price-only { display: none; }
+body.show-prices .price-only { display: revert; }
+body.show-prices .row-main {
+  grid-template-columns: 1rem 2.32fr 3.96rem 1.44fr 1.28fr 9rem 7.5rem 7.5rem 2.5rem 4.5rem;
+}
+.c-price { text-align: right; font-variant-numeric: tabular-nums; }
+
 /* The hidden attribute loses to "display: grid" above unless restated. */
 #list-header[hidden] { display: none; }
 .c-count { text-align: right; }
@@ -336,7 +349,9 @@ textarea[name="notes"] { display: block; width: 100%; box-sizing: border-box; re
 #filter-bar label { display: inline-flex; align-items: center; gap: 0.3rem; color: #555; }
 #filter-bar input, #filter-bar select { font: inherit; padding: 0.15rem 0.3rem; }
 #f-search { width: 16rem; }
-#f-count { margin-left: auto; color: var(--muted); }
+/* margin-left: auto on the first of the pair pushes both to the right end */
+#f-collapse { margin-left: auto; }
+#f-count { color: var(--muted); }
 
 #filter-panel {
   display: flex;

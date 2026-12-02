@@ -42,8 +42,12 @@
         </select>
       </label>
       <label class="check"><input type="checkbox" id="f-ready"> Ready to drink</label>
+      <!-- Off by default and on every load, so prices stay out of sight when showing the app to others -->
+      <label class="check"><input type="checkbox" id="f-prices"> Show prices</label>
       <button type="button" id="f-toggle-panel">More filters ▾</button>
       <button type="button" id="f-reset">Reset</button>
+      <!-- Disabled (grayed) when no visible wine is expanded -->
+      <button type="button" id="f-collapse" disabled>Collapse all</button>
       <span id="f-count"></span>
     </div>
     <div id="filter-panel" hidden>
@@ -88,6 +92,7 @@
       <span data-sort="dateCellared">Cellared</span>
       <span data-sort="drink">Drink</span>
       <span data-sort="count" class="c-count">Btl</span>
+      <span data-sort="price" class="c-price price-only">Price</span>
     </div>
     <!-- One <details> element per wine; built in app.js -->
     <div id="wine-list"></div>
@@ -138,6 +143,7 @@
         <div class="form-grid">
           <label>Bottles *      <input name="count" type="number" data-num min="1" step="1" required></label>
           <label>Bottle size (mL) <input name="bottleSize" type="number" data-num min="1"></label>
+          <label>Price paid ($/bottle) <input name="price" type="number" data-num min="0" step="any"></label>
           <label>Date cellared  <input name="dateCellared" type="date"></label>
           <label>Drink from     <input name="drinkFrom" type="number" data-num min="1800" max="2200"></label>
           <label>Drink to       <input name="drinkTo" type="number" data-num min="1800" max="2200"></label>

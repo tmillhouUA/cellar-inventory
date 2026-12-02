@@ -47,6 +47,7 @@ const README_LINES = [
   "  varieties       Array of { name, pct, url }, largest share first. pct is a number (null if unknown); url is the grape's English Wikipedia article.",
   "  bottleSize      Millilitres as a number; 750 is standard.",
   "  count           Bottles currently in the cellar (number, at least 1).",
+  "  price           Price paid per bottle in US dollars (number), or null. Use what the owner says they paid; if asked to estimate, use typical current US retail.",
   "  dateCellared    Date added to the cellar, 'YYYY-MM-DD'.",
   "  drinkFrom       First year of the drinking window (number). Where critics disagree, use the earliest start.",
   "  drinkTo         Last year of the drinking window (number). Where critics disagree, use the latest end.",
@@ -111,6 +112,7 @@ function defaultView() {
     sortDir: 1,             // 1 = ascending, -1 = descending
     status: 'cellar',       // 'cellar' | 'drunk' | 'all' — drunk bottles hidden by default
     readyNow: false,        // only wines whose window includes this year
+    showPrices: false,      // price column, sort and filter; off on every load and on Reset
     cats: {},               // { country: 'FR', ... }; '' or missing = any
     ranges: {},             // { vintage: { min: 2018, max: null }, ... }
     tags: []                // wine must have every tag listed
@@ -148,6 +150,8 @@ const el = {
   fSortDir:    document.getElementById('f-sort-dir'),
   fStatus:     document.getElementById('f-status'),
   fReady:      document.getElementById('f-ready'),
+  fPrices:     document.getElementById('f-prices'),
+  fCollapse:   document.getElementById('f-collapse'),
   fTogglePanel:document.getElementById('f-toggle-panel'),
   fReset:      document.getElementById('f-reset'),
   fCount:      document.getElementById('f-count'),
@@ -247,13 +251,16 @@ const COUNTRIES = {
 // Each entry: key, label, get(wine) → value (or null), and type
 // ('number' or 'date'; dates are 'YYYY-MM-DD' strings, which sort
 // correctly as text). Every one is both a sort option and a range filter.
+// priceOnly: shown in the sort menu and range filters only while
+// "Show prices" is ticked (see the .price-only class in style.css).
 const NUMERIC_FIELDS = [
-  { key: 'vintage',      label: 'Vintage',             type: 'number', get: w => w.vintage },
+  { key: 'vintage',     label: 'Vintage',             type: 'number', get: w => w.vintage },
   { key: 'drinkFrom',    label: 'Drink from',          type: 'number', get: w => w.drinkFrom },
   { key: 'drinkTo',      label: 'Drink to',            type: 'number', get: w => w.drinkTo },
   { key: 'score',        label: 'Critic score (avg)',  type: 'number', get: w => criticScore(w) },
   { key: 'rating',       label: 'My rating',           type: 'number', get: w => w.drunk?.rating ?? null },
   { key: 'count',        label: 'Bottles',             type: 'number', get: w => w.count },
+  { key: 'price',        label: 'Price paid ($/btl)',  type: 'number', get: w => w.price ?? null, priceOnly: true },
   { key: 'bottleSize',   label: 'Bottle size (mL)',    type: 'number', get: w => w.bottleSize },
   { key: 'dateCellared', label: 'Date cellared',       type: 'date',   get: w => w.dateCellared },
   { key: 'dateDrunk',    label: 'Date drunk',          type: 'date',   get: w => w.drunk?.date ?? null }
@@ -578,6 +585,10 @@ function render() {
   el.wReopen.hidden = !state.lastHandle;
   if (state.lastHandle) el.wReopenName.textContent = state.lastHandle.name;
 
+  // Prices: one class on <body> shows or hides every .price-only element
+  // (column, header, sort option, range filter) via style.css.
+  document.body.classList.toggle('show-prices', state.view.showPrices);
+
   // Filter bar
   el.filterBar.hidden = !state.cellar;
   const all = state.cellar ? state.cellar.wines : [];
@@ -592,6 +603,7 @@ function render() {
   el.listHeader.hidden = wines.length === 0;
   updateHeaderSort();
   el.fCount.textContent = `Showing ${wines.length} of ${all.length}`;
+  updateCollapseButton();
 
   el.emptyMsg.hidden = !state.cellar || wines.length > 0;
   el.emptyMsg.textContent = all.length === 0
@@ -677,17 +689,20 @@ function searchText(w) {
 
 // Built once at startup: sort options and the range inputs.
 function buildFilterControls() {
+  // priceOnly fields get class="price-only" so CSS can hide them.
+  const po = f => f.priceOnly ? ' class="price-only"' : '';
   el.fSort.innerHTML =
-    NUMERIC_FIELDS.map(f => `<option value="${f.key}">${esc(f.label)}</option>`).join('') +
+    NUMERIC_FIELDS.map(f => `<option value="${f.key}"${po(f)}>${esc(f.label)}</option>`).join('') +
     TEXT_SORTS.map(f => `<option value="${f.key}">${esc(f.label)}</option>`).join('');
 
   el.fRanges.innerHTML = NUMERIC_FIELDS.map(f => {
     const attrs = f.type === 'date' ? 'type="date"' : 'type="number" step="any"';
+    const cls = f.priceOnly ? ' price-only' : '';
     return `
-      <span class="range-label">${esc(f.label)}</span>
-      <input ${attrs} data-range="${f.key}" data-end="min" placeholder="min">
-      <span class="range-sep">to</span>
-      <input ${attrs} data-range="${f.key}" data-end="max" placeholder="max">`;
+      <span class="range-label${cls}">${esc(f.label)}</span>
+      <input ${attrs}${po(f)} data-range="${f.key}" data-end="min" placeholder="min">
+      <span class="range-sep${cls}">to</span>
+      <input ${attrs}${po(f)} data-range="${f.key}" data-end="max" placeholder="max">`;
   }).join('');
 
   syncFilterInputs();
@@ -746,6 +761,7 @@ function syncFilterInputs() {
   el.fSortDir.textContent = v.sortDir === 1 ? '↑ Asc' : '↓ Desc';
   el.fStatus.value = v.status;
   el.fReady.checked = v.readyNow;
+  el.fPrices.checked = v.showPrices;
   for (const s of el.fCats.querySelectorAll('[data-cat]')) s.value = v.cats[s.dataset.cat] || '';
   for (const i of el.fRanges.querySelectorAll('[data-range]')) {
     i.value = v.ranges[i.dataset.range]?.[i.dataset.end] ?? '';
@@ -788,6 +804,13 @@ function updateHeaderSort() {
     h.textContent = text + (active ? arrow : '');
     h.classList.toggle('sorted', active);
   }
+}
+
+// "Collapse all" is enabled only while at least one wine on screen is
+// expanded. Called from render() and whenever a single row is toggled
+// (toggling doesn't re-render, so it has to be called there too).
+function updateCollapseButton() {
+  el.fCollapse.disabled = !el.list.querySelector('details[open]');
 }
 
 function toggleTagFilter(tag) {
@@ -840,6 +863,7 @@ function renderWine(w) {
         <span class="c-cellared">${esc(formatDate(w.dateCellared))}</span>
         <span class="c-window ${status}" title="${WINDOW_LABELS[status]}">${esc(formatWindow(w.drinkFrom, w.drinkTo))}</span>
         <span class="c-count">${w.drunk ? '' : esc(w.count)}</span>
+        <span class="c-price price-only">${esc(formatPrice(w.price))}</span>
       </div>
       ${summaryLine}
     </summary>
@@ -859,6 +883,7 @@ function renderWine(w) {
   details.addEventListener('toggle', () => {
     if (details.open) state.openIds.add(w.id);
     else state.openIds.delete(w.id);
+    updateCollapseButton();
   });
   return details;
 }
@@ -876,6 +901,12 @@ function renderMyTasting(w) {
       </div>
       ${d.notes ? `<p class="my-notes">${esc(d.notes)}</p>` : '<p class="muted">No notes.</p>'}
     </div>`;
+}
+
+// Price per bottle as whole US dollars, e.g. 85 → "$85", 1250 → "$1,250".
+function formatPrice(p) {
+  if (p == null) return '';
+  return p.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 }
 
 // The owner's free-text notes about this wine/bottle (e.g. "damaged cork").
@@ -983,7 +1014,7 @@ function blankWine() {
     winery: null, wineryUrl: null, cuvee: null, vintage: null, color: 'red',
     summary: null, country: null, region: null, regionUrl: null,
     appellation: null, appellationUrl: null, varieties: [],
-    bottleSize: 750, count: 1, dateCellared: todayISO(),
+    bottleSize: 750, count: 1, price: null, dateCellared: todayISO(),
     drinkFrom: null, drinkTo: null, tags: [], tastingNotes: [], notes: null, drunk: null
   };
 }
@@ -1403,6 +1434,24 @@ el.fSortDir.addEventListener('click', () => {
 });
 el.fStatus.addEventListener('change', () => { state.view.status = el.fStatus.value; render(); });
 el.fReady.addEventListener('change', () => { state.view.readyNow = el.fReady.checked; render(); });
+// Show prices. Turning it off also drops any price sort or price range,
+// so nothing price-related keeps affecting (or hinting at) the list.
+el.fPrices.addEventListener('change', () => {
+  const v = state.view;
+  v.showPrices = el.fPrices.checked;
+  if (!v.showPrices) {
+    if (v.sortKey === 'price') { const d = defaultView(); v.sortKey = d.sortKey; v.sortDir = d.sortDir; }
+    delete v.ranges.price;
+    syncFilterInputs();
+  }
+  render();
+});
+// Collapse all: forget every expanded row (including ones currently
+// filtered out), then redraw with everything closed.
+el.fCollapse.addEventListener('click', () => {
+  state.openIds.clear();
+  render();
+});
 el.fTogglePanel.addEventListener('click', () => {
   el.filterPanel.hidden = !el.filterPanel.hidden;
   render();   // updates the button label
